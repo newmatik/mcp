@@ -50,9 +50,16 @@ def test_rejects_files_over_portable_limits():
     with pytest.raises(ValueError, match='size limits'):
         Workflows().add('guide', 'description', 'instructions', files=too_many)
 
-    too_large = {'big.txt': 'x' * (16 * 1024 * 1024)}
+    too_large = {'big.txt': 'x' * (16 * 1024 * 1024 + 1)}
     with pytest.raises(ValueError, match='size limits'):
         Workflows().add('guide', 'description', 'instructions', files=too_large)
+
+
+def test_accepts_the_most_files_and_the_longest_description():
+    workflows = Workflows()
+    files = {f'f{i}.txt': '' for i in range(511)}  # SKILL.md is the 512th
+    workflows.add('guide', 'd' * 1024, 'instructions', files=files)
+    assert len(workflows.skills['guide'].resources) == 512
 
 
 def test_rejects_duplicate_names_and_keeps_the_first():
@@ -119,9 +126,9 @@ def test_resource_templates_are_empty():
     }
 
 
-def test_any_cursor_is_rejected():
+def test_unknown_cursor_is_rejected():
     with pytest.raises(ValueError, match='Unknown cursor'):
-        _workflows(guide={}).handle('resources/list', {'cursor': None})
+        _workflows(guide={}).handle('resources/list', {'cursor': 'x'})
 
 
 def test_hidden_skill_is_absent_from_every_method():
